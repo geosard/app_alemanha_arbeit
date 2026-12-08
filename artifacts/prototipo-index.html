@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Alemão no trabalho — protótipo</title>
+  <style>
+    :root { --paper:#f6f1e7; --ink:#1a1a1a; --muted:#5e584f; --card:#fffdf8; --line:#e4dccb; --flag:#dd0000; --gold:#e6b325; --ok:#1f7a45; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--paper); color:var(--ink); font-family:system-ui,sans-serif; }
+    .wrap { max-width:480px; margin:0 auto; padding:16px 16px 80px; }
+    .bar { height:6px; background:linear-gradient(90deg,var(--ink) 33%,var(--flag) 66%,var(--gold)); border-radius:99px; margin-bottom:16px; }
+    h1 { font-size:28px; margin:4px 0; }
+    .muted { color:var(--muted); font-size:14px; }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:20px; padding:20px; margin-bottom:12px; }
+    button { min-height:44px; border-radius:12px; border:1px solid var(--line); background:var(--paper); font-size:14px; font-weight:600; cursor:pointer; }
+    button.primary { background:var(--flag); color:#fff; border:none; }
+    button:disabled { opacity:.4; }
+    .row { display:flex; gap:8px; margin-top:16px; }
+    .row button { flex:1; }
+    .term { font-family:Georgia,serif; font-size:22px; font-weight:600; margin:12px 0; }
+    .badge { background:var(--gold); border-radius:99px; padding:4px 12px; font-size:13px; font-weight:600; }
+    .grid { display:grid; grid-cols:2; gap:8px; margin-top:12px; }
+    .col { display:flex; flex-direction:column; gap:8px; }
+    .bubble { max-width:85%; padding:12px 16px; border-radius:18px; margin:6px 0; }
+    .you { background:#f6f1e7; border:1px solid var(--line); align-self:flex-start; }
+    .them { background:rgba(221,0,0,.08); border:1px solid rgba(221,0,0,.2); align-self:flex-end; }
+    .options { display:flex; flex-direction:column; gap:8px; margin-top:16px; }
+    .options button { text-align:left; padding:12px 16px; }
+    .ok { background:var(--ok); color:#fff; border-color:var(--ok); }
+    .bad { background:#a32020; color:#fff; border-color:#a32020; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="bar"></div>
+  <p class="muted" style="text-transform:uppercase;letter-spacing:.05em">Protótipo</p>
+  <h1>Alemão no trabalho</h1>
+  <p class="muted">Aula, ouvir e escolher, diálogo e matching.</p>
+  <div id="app"></div>
+</div>
+<script>
+const phrases = [
+  { id:"gehalt", situation:"Entrevista — a oferta", de:"Im Vorstellungsgespräch möchte ich mein Gehalt verhandeln.", pt:"Na entrevista de emprego quero negociar meu salário.", term:"Gehalt verhandeln", termPt:"negociar salário", note:"Use na fase final, quando a empresa já fez uma oferta.", audio:"audio/gehalt.mp3" },
+  { id:"sprint", situation:"Reunião ágil", de:"In der Sprint-Review präsentieren wir die Ergebnisse dem Team.", pt:"Na revisão de sprint apresentamos os resultados ao time.", term:"Sprint-Review", termPt:"revisão de sprint", note:"Reunião em que o time mostra o que ficou pronto.", audio:"audio/sprint.mp3" },
+  { id:"probezeit", situation:"Contrato", de:"Die Probezeit dauert in der Regel sechs Monate.", pt:"O período de experiência dura normalmente seis meses.", term:"Probezeit", termPt:"período de experiência", note:"Quase todo contrato alemão começa com esse prazo.", audio:"audio/probezeit.mp3" },
+  { id:"codereview", situation:"Dia a dia de código", de:"Kannst du bitte ein Code-Review machen, bevor wir mergen?", pt:"Pode fazer uma revisão de código antes de darmos merge?", term:"Code-Review", termPt:"revisão de código", note:"Pedido comum no chat do time.", audio:"audio/codereview.mp3" },
+  { id:"bluecard", situation:"Visto de trabalho", de:"Ich habe die Blue Card beantragt, um in Deutschland zu arbeiten.", pt:"Solicitei o Cartão Azul para trabalhar na Alemanha.", term:"Blue Card", termPt:"Cartão Azul", note:"Autorização para profissionais qualificados.", audio:"audio/bluecard.mp3" },
+  { id:"standup", situation:"Reunião diária", de:"Im täglichen Stand-up besprechen wir die Fortschritte.", pt:"No stand-up diário discutimos os progressos.", term:"Stand-up-Meeting", termPt:"reunião diária", note:"Costuma durar quinze minutos.", audio:"audio/standup.mp3" },
+  { id:"debt", situation:"Planejamento técnico", de:"Wir müssen die Technical Debt reduzieren, bevor wir neue Features starten.", pt:"Precisamos reduzir a dívida técnica antes de começar novas features.", term:"Technical Debt", termPt:"dívida técnica", note:"Atalhos de código que vão cobrar um preço depois.", audio:"audio/debt.mp3" },
+  { id:"krankenkasse", situation:"Primeiros dias no emprego", de:"Welche Krankenkasse empfehlt ihr für Arbeitnehmer?", pt:"Qual plano de saúde vocês recomendam para empregados?", term:"Krankenkasse", termPt:"plano de saúde", note:"No emprego alemão você escolhe um seguro de saúde público.", audio:"audio/krankenkasse.mp3" }
+];
+const dialogue = [
+  { speaker:"Você", de:"Wie lange dauert die Probezeit normalerweise?", pt:"Quanto tempo dura normalmente o período de experiência?" },
+  { speaker:"Colega", de:"In der Regel sechs Monate. Danach wird der Vertrag unbefristet.", pt:"Normalmente seis meses. Depois o contrato vira por tempo indeterminado." },
+  { speaker:"Você", de:"Und welche Krankenkasse empfehlt ihr?", pt:"E qual plano de saúde vocês recomendam?" },
+  { speaker:"Colega", de:"Die meisten nehmen die TK oder die Barmer. Beide sind gut für Arbeitnehmer.", pt:"A maioria escolhe a TK ou a Barmer. As duas são boas para empregados." }
+];
+let phase = "aula", index = 0, audio = null, playing = false;
+function shuffle(a){ const b=[...a]; for(let i=b.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [b[i],b[j]]=[b[j],b[i]]; } return b; }
+function play(src){ if(audio) audio.pause(); audio = new Audio(src); playing=true; render(); audio.onended=()=>{playing=false;render();}; audio.play().catch(()=>{playing=false;render();}); }
+function playDialogue(){
+  if(!window.speechSynthesis) return;
+  window.speechSynthesis.cancel();
+  let i=0;
+  function next(){
+    if(i>=dialogue.length) return;
+    const u=new SpeechSynthesisUtterance(dialogue[i].de);
+    u.lang="de-DE";
+    u.rate=0.9;
+    u.onend=()=>{i++; setTimeout(next,400);};
+    window.speechSynthesis.speak(u);
+  }
+  next();
+}
+function render(){
+  const app = document.getElementById("app");
+  const p = phrases[index];
+  if(phase==="aula"){
+    app.innerHTML = `<div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <span class="badge">${p.situation}</span>
+        <span class="muted">${index+1} / ${phrases.length}</span>
+      </div>
+      <p class="muted">Esta frase aparece de verdade nessa situação.</p>
+      <div class="term">${p.de}</div>
+      <button onclick="play('${p.audio}')">${playing?"Ouvindo…":"Ouvir a frase"}</button>
+      <div style="margin-top:16px;border-left:4px solid var(--gold);padding:12px;background:var(--paper)">
+        <div class="muted" style="font-size:12px;font-weight:600">TRADUÇÃO</div>
+        <div style="margin-top:4px">${p.pt}</div>
+      </div>
+      <p class="muted" style="margin-top:12px"><strong>${p.term}</strong> = ${p.termPt}. ${p.note}</p>
+      <div class="row">
+        <button onclick="if(index>0){index--;render()}" ${index===0?"disabled":""}>Anterior</button>
+        ${index<phrases.length-1
+          ? `<button class="primary" onclick="index++;render()">Próxima frase</button>`
+          : `<button class="primary" onclick="phase='listen';render()">Ouvir e escolher</button>`}
+      </div>
+    </div>`;
+  } else if(phase==="listen"){
+    const opts = shuffle([p.pt, ...shuffle(phrases.filter(x=>x.id!==p.id).map(x=>x.pt)).slice(0,2)]);
+    app.innerHTML = `<div class="card">
+      <h2 style="margin:0 0 8px">Ouça e selecione a tradução</h2>
+      <p class="muted">Toque no botão, ouça a frase e escolha o significado.</p>
+      <div style="text-align:center;margin:20px 0">
+        <button onclick="play('${p.audio}')" style="width:64px;height:64px;border-radius:50%;background:var(--flag);color:#fff;border:none;font-size:24px">${playing?"…":"▶"}</button>
+      </div>
+      <div class="options" id="opts"></div>
+    </div>`;
+    const box = document.getElementById("opts");
+    opts.forEach(opt=>{
+      const b = document.createElement("button");
+      b.textContent = opt;
+      b.onclick = ()=>{
+        if(opt===p.pt){ b.classList.add("ok"); setTimeout(()=>{phase="dialogue";render();},600); }
+        else { b.classList.add("bad"); }
+      };
+      box.appendChild(b);
+    });
+  } else if(phase==="dialogue"){
+    app.innerHTML = `<div class="card">
+      <h2 style="margin:0 0 8px">Diálogo — primeiros dias</h2>
+      <p class="muted">Conversa típica sobre Probezeit e Krankenkasse.</p>
+      <div style="display:flex;flex-direction:column;margin-top:16px">
+        ${dialogue.map(t=>`<div class="bubble ${t.speaker==="Você"?"you":"them"}">
+          <div class="muted" style="font-size:12px">${t.speaker}</div>
+          <div style="font-family:Georgia,serif;margin-top:4px">${t.de}</div>
+          <div class="muted" style="margin-top:4px">${t.pt}</div>
+        </div>`).join("")}
+      </div>
+      <button style="margin-top:16px" onclick="playDialogue()">Ouvir o diálogo</button>
+      <button class="primary" style="margin-top:12px;width:100%" onclick="phase='match';render()">Praticar os pares</button>
+    </div>`;
+  } else if(phase==="match"){
+    app.innerHTML = `<div class="card">
+      <h2 style="margin:0 0 12px">Combine os lados</h2>
+      <div class="grid" id="board"></div>
+      <div class="row">
+        <button onclick="phase='match';render()">Reiniciar</button>
+        <button onclick="phase='dialogue';render()">Voltar</button>
+      </div>
+    </div>`;
+    // simple match will be filled by separate logic if needed; for static we show the board
+    const left = shuffle(phrases), right = shuffle(phrases);
+    const board = document.getElementById("board");
+    board.innerHTML = `<div class="col"><div class="muted" style="font-size:12px;font-weight:600">ALEMÃO</div>${left.map(x=>`<button onclick="alert('Toque no correspondente à direita')">${x.term}</button>`).join("")}</div>
+      <div class="col"><div class="muted" style="font-size:12px;font-weight:600">PORTUGUÊS</div>${right.map(x=>`<button>${x.termPt}</button>`).join("")}</div>`;
+  }
+}
+render();
+</script>
+</body>
+</html>

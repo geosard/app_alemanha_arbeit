@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Alemão para o trabalho na Alemanha</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <div class="flag-bar"></div>
+    <h1>Alemão para o trabalho na Alemanha</h1>
+    <p class="subtitle">Termos e frases reais de entrevistas, reuniões e dia a dia profissional.<br>Não é “o urso come a maçã”.</p>
+  </header>
+
+  <main>
+    <!-- ESTUDO -->
+    <section id="study-section" class="card">
+      <div class="section-header">
+        <span class="badge">Estudo</span>
+        <span id="progress-text">1 / 8</span>
+      </div>
+      <div id="study-card">
+        <div class="term-de" id="term-de"></div>
+        <div class="term-pt" id="term-pt"></div>
+        <div class="example-block">
+          <div class="example" id="example"></div>
+          <div class="example-pt" id="example-pt"></div>
+        </div>
+        <div class="context" id="context"></div>
+        <button id="speak-btn" class="btn secondary">🔊 Ouvir pronúncia</button>
+      </div>
+      <div class="nav-buttons">
+        <button id="prev-btn" class="btn">← Anterior</button>
+        <button id="next-btn" class="btn">Próximo →</button>
+      </div>
+      <button id="to-practice-btn" class="btn primary full">Já estudei estes – ir praticar</button>
+    </section>
+
+    <!-- PRÁTICA -->
+    <section id="practice-section" class="card hidden">
+      <div class="section-header">
+        <span class="badge">Prática</span>
+      </div>
+      <p id="practice-status">Combine o alemão com a tradução</p>
+      <div id="matching-area"></div>
+      <div class="nav-buttons">
+        <button id="restart-practice" class="btn">Reiniciar</button>
+        <button id="back-to-study" class="btn secondary">Voltar a estudar</button>
+      </div>
+    </section>
+
+    <!-- CONTEXTO -->
+    <section class="info">
+      <p>No app completo você terá mais termos organizados por situação (entrevista técnica, RH, reuniões, processos ágeis), repetição espaçada e progresso por objetivo real. Este é só um protótipo para validar a ideia.</p>
+    </section>
+
+    <!-- FORMULÁRIO -->
+    <section class="card">
+      <h2>Feedback rápido (anônimo)</h2>
+      <form id="feedback-form">
+        <label>Você usaria algo assim?</label>
+        <div class="radio-group">
+          <label><input type="radio" name="usaria" value="sim"> Sim</label>
+          <label><input type="radio" name="usaria" value="talvez"> Talvez</label>
+          <label><input type="radio" name="usaria" value="nao"> Não</label>
+        </div>
+
+        <label>O que mais falta ou o que você mudaria?</label>
+        <textarea name="feedback" rows="3" placeholder="Opcional"></textarea>
+
+        <label>Qual sua área / profissão ou a que pretende seguir na Alemanha?</label>
+        <select name="profissao">
+          <option value="">Selecione (opcional)</option>
+          <option value="ti">TI / Tecnologia</option>
+          <option value="saude">Saúde</option>
+          <option value="engenharia">Engenharia</option>
+          <option value="administracao">Administração / Negócios</option>
+          <option value="outra">Outra</option>
+        </select>
+        <input type="text" name="profissao_outra" placeholder="Se outra, qual? (opcional)">
+
+        <label>E-mail (opcional – só se quiser ser avisado do teste)</label>
+        <input type="email" name="email" placeholder="Opcional">
+
+        <button type="submit" class="btn primary full">Enviar feedback</button>
+      </form>
+      <p id="form-thanks" class="hidden">Obrigado pelo feedback!</p>
+    </section>
+  </main>
+
+  <footer>
+    <div class="flag-bar"></div>
+    <p>Protótipo de validação. Estatísticas anônimas de uso. Sem identificação pessoal.</p>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

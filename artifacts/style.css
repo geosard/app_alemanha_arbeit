@@ -1,0 +1,226 @@
+:root {
+  --black: #1a1a1a;
+  --red: #dd0000;
+  --gold: #ffce00;
+  --bg: #f7f5f2;
+  --card: #ffffff;
+  --text: #1a1a1a;
+  --muted: #5c5c5c;
+  --border: #e0ddd8;
+  --success: #2e7d32;
+  --error: #c62828;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.5;
+  padding: 0;
+}
+
+.flag-bar {
+  height: 6px;
+  background: linear-gradient(to right, var(--black) 33%, var(--red) 33% 66%, var(--gold) 66%);
+}
+
+header {
+  text-align: center;
+  padding: 1.5rem 1rem 1rem;
+  background: white;
+  border-bottom: 1px solid var(--border);
+}
+
+h1 {
+  font-size: 1.7rem;
+  margin: 0.8rem 0 0.4rem;
+  font-weight: 700;
+}
+
+.subtitle {
+  color: var(--muted);
+  font-size: 0.95rem;
+  margin: 0;
+}
+
+main {
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 1.25rem 1rem 2rem;
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 1.4rem;
+  margin-bottom: 1.25rem;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+}
+
+.hidden { display: none !important; }
+
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1rem;
+}
+
+.badge {
+  background: var(--gold);
+  color: var(--black);
+  font-weight: 600;
+  font-size: 0.8rem;
+  padding: 0.25rem 0.7rem;
+  border-radius: 20px;
+}
+
+.term-de {
+  font-size: 1.9rem;
+  font-weight: 700;
+  margin-bottom: 0.3rem;
+  color: var(--black);
+}
+
+.term-pt {
+  font-size: 1.15rem;
+  color: var(--red);
+  font-weight: 600;
+  margin-bottom: 1rem;
+}
+
+.example-block {
+  background: #faf8f5;
+  border-left: 4px solid var(--gold);
+  padding: 0.8rem 1rem;
+  border-radius: 0 8px 8px 0;
+  margin-bottom: 0.8rem;
+}
+
+.example {
+  font-style: italic;
+  margin-bottom: 0.4rem;
+}
+
+.example-pt {
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.context {
+  color: var(--muted);
+  font-size: 0.9rem;
+  margin-bottom: 1rem;
+}
+
+.btn {
+  background: #f0eeea;
+  color: var(--text);
+  border: 1px solid var(--border);
+  padding: 0.75rem 1rem;
+  border-radius: 10px;
+  font-size: 1rem;
+  cursor: pointer;
+  margin: 0.25rem;
+  transition: all 0.15s ease;
+}
+
+.btn:hover { transform: translateY(-1px); }
+
+.btn.primary {
+  background: var(--red);
+  color: white;
+  border-color: var(--red);
+  font-weight: 600;
+}
+
+.btn.primary:hover { background: #c00000; }
+
+.btn.secondary { background: white; }
+
+.btn.full { width: 100%; margin-top: 0.75rem; }
+
+.nav-buttons {
+  display: flex;
+  justify-content: space-between;
+  margin: 1rem 0 0.5rem;
+}
+
+#matching-area {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.7rem;
+  margin: 1rem 0;
+}
+
+.match-btn {
+  padding: 1rem 0.6rem;
+  border-radius: 10px;
+  border: 2px solid var(--border);
+  background: white;
+  color: var(--text);
+  cursor: pointer;
+  font-size: 0.95rem;
+  min-height: 3.4rem;
+  transition: all 0.15s ease;
+}
+
+.match-btn.selected { border-color: var(--gold); background: #fff9e6; }
+.match-btn.correct { background: var(--success); color: white; border-color: var(--success); }
+.match-btn.wrong { background: var(--error); color: white; border-color: var(--error); animation: shake 0.4s; }
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+
+.info {
+  color: var(--muted);
+  font-size: 0.9rem;
+  text-align: center;
+  margin: 1rem 0 1.5rem;
+  padding: 0 0.5rem;
+}
+
+form label {
+  display: block;
+  margin: 0.9rem 0 0.35rem;
+  font-size: 0.95rem;
+  font-weight: 500;
+}
+
+input[type="text"],
+input[type="email"],
+textarea,
+select {
+  width: 100%;
+  padding: 0.75rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: #fafafa;
+  color: var(--text);
+  font-size: 1rem;
+}
+
+.radio-group label {
+  display: inline-block;
+  margin-right: 1.2rem;
+  font-weight: normal;
+}
+
+footer {
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.8rem;
+  padding-bottom: 1.5rem;
+}
+
+@media (min-width: 600px) {
+  h1 { font-size: 2rem; }
+  main { padding-top: 1.5rem; }
+}

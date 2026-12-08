@@ -1,0 +1,66 @@
+[
+  {
+    "id": "gehalt",
+    "de": "Gehalt verhandeln",
+    "pt": "Negociar salário",
+    "example": "Im Vorstellungsgespräch möchte ich mein Gehalt verhandeln.",
+    "example_pt": "Na entrevista de emprego quero negociar meu salário.",
+    "context": "Fase final da entrevista ou oferta de emprego."
+  },
+  {
+    "id": "sprint",
+    "de": "Sprint-Review",
+    "pt": "Revisão de sprint",
+    "example": "In der Sprint-Review präsentieren wir die Ergebnisse dem Team.",
+    "example_pt": "Na revisão de sprint apresentamos os resultados ao time.",
+    "context": "Reuniões ágeis em empresas de TI."
+  },
+  {
+    "id": "probezeit",
+    "de": "Probezeit",
+    "pt": "Período de experiência",
+    "example": "Die Probezeit dauert in der Regel sechs Monate.",
+    "example_pt": "O período de experiência dura normalmente seis meses.",
+    "context": "Contrato de trabalho."
+  },
+  {
+    "id": "codereview",
+    "de": "Code-Review",
+    "pt": "Revisão de código",
+    "example": "Kannst du bitte ein Code-Review machen, bevor wir mergen?",
+    "example_pt": "Pode fazer uma revisão de código antes de darmos merge?",
+    "context": "Dia a dia de desenvolvimento."
+  },
+  {
+    "id": "bluecard",
+    "de": "Blue Card",
+    "pt": "Cartão Azul",
+    "example": "Ich habe die Blue Card beantragt, um in Deutschland zu arbeiten.",
+    "example_pt": "Solicitei o Cartão Azul para trabalhar na Alemanha.",
+    "context": "Visto / autorização de trabalho qualificado."
+  },
+  {
+    "id": "standup",
+    "de": "Stand-up-Meeting",
+    "pt": "Reunião diária",
+    "example": "Im täglichen Stand-up besprechen wir die Fortschritte.",
+    "example_pt": "No stand-up diário discutimos os progressos.",
+    "context": "Equipes ágeis."
+  },
+  {
+    "id": "debt",
+    "de": "Technical Debt",
+    "pt": "Dívida técnica",
+    "example": "Wir müssen die Technical Debt reduzieren, bevor wir neue Features starten.",
+    "example_pt": "Precisamos reduzir a dívida técnica antes de começar novas features.",
+    "context": "Planejamento técnico."
+  },
+  {
+    "id": "krankenkasse",
+    "de": "Krankenkasse",
+    "pt": "Plano de saúde",
+    "example": "Welche Krankenkasse empfehlt ihr für Arbeitnehmer?",
+    "example_pt": "Qual plano de saúde vocês recomendam para empregados?",
+    "context": "Primeiros passos após chegar / emprego."
+  }
+]

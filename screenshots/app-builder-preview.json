@@ -1,0 +1,36 @@
+{
+  "url": "http://127.0.0.1:8080/",
+  "viewports": {
+    "desktop": {
+      "width": 1280,
+      "height": 800,
+      "status": 200,
+      "title": "Alemão no trabalho",
+      "hasCanvas": false,
+      "bodyTextLen": 391,
+      "bodyTextHash": "e69deae0830cd82850c6f9da72d29537a967f4f0bc9c593a8b3eb4c290a9fec4",
+      "bodyTextPrefix": "PROTÓTIPO Alemão no trabalho Primeiro a frase no contexto. Depoi",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-preview.png"
+    },
+    "mobile": {
+      "width": 390,
+      "height": 844,
+      "status": 200,
+      "title": "Alemão no trabalho",
+      "hasCanvas": false,
+      "bodyTextLen": 391,
+      "bodyTextHash": "e69deae0830cd82850c6f9da72d29537a967f4f0bc9c593a8b3eb4c290a9fec4",
+      "bodyTextPrefix": "PROTÓTIPO Alemão no trabalho Primeiro a frase no contexto. Depoi",
+      "horizontalOverflow": false,
+      "consoleErrors": [],
+      "pageErrors": [],
+      "screenshot": "/workspace/screenshots/app-builder-preview-mobile.png"
+    }
+  },
+  "brandWarnings": [],
+  "authWarnings": [],
+  "verdictFile": "/workspace/screenshots/app-builder-preview.json"
+}
