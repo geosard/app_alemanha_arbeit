@@ -110,7 +110,7 @@ export function Lesson() {
 
       {phase === "listen" ? <Listen setPhase={setPhase} phrase={phrase} playAudio={playAudio} playing={playing} /> : null}
 
-      {phase === "dialogue" ? <Dialogue setPhase={setPhase} /> : null}
+      {phase === "dialogue" ? <Dialogue setPhase={setPhase} playAudio={playAudio} playing={playing} /> : null}
 
       {phase === "match" ? (
         <MatchBoard
@@ -292,39 +292,15 @@ function Listen({
   );
 }
 
-function Dialogue({ setPhase }: { setPhase: (p: Phase) => void }) {
-  const [speaking, setSpeaking] = useState(false);
-
-  function playDialogue() {
-    if (speaking) {
-      window.speechSynthesis.cancel();
-      setSpeaking(false);
-      return;
-    }
-    setSpeaking(true);
-    let i = 0;
-    function speakNext() {
-      if (i >= sampleDialogue.length) {
-        setSpeaking(false);
-        return;
-      }
-      const turn = sampleDialogue[i];
-      const utter = new SpeechSynthesisUtterance(turn.de);
-      utter.lang = "de-DE";
-      utter.rate = 0.9;
-      utter.onend = () => {
-        i += 1;
-        setTimeout(speakNext, 400);
-      };
-      utter.onerror = () => {
-        setSpeaking(false);
-      };
-      window.speechSynthesis.speak(utter);
-    }
-    window.speechSynthesis.cancel();
-    speakNext();
-  }
-
+function Dialogue({
+  setPhase,
+  playAudio,
+  playing,
+}: {
+  setPhase: (p: Phase) => void;
+  playAudio: (src: string) => void;
+  playing: boolean;
+}) {
   return (
     <article className="rounded-[var(--radius-card)] border border-line bg-card p-5 shadow-sm">
       <h2 className="text-lg font-semibold text-ink">Diálogo — primeiros dias</h2>
@@ -351,11 +327,11 @@ function Dialogue({ setPhase }: { setPhase: (p: Phase) => void }) {
 
       <button
         type="button"
-        onClick={playDialogue}
+        onClick={() => playAudio("/audio/dialogo.mp3")}
         className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-paper px-4 text-sm font-medium text-ink"
       >
         <Volume2 size={18} aria-hidden />
-        {speaking ? "Parando…" : "Ouvir o diálogo"}
+        {playing ? "Ouvindo…" : "Ouvir o diálogo"}
       </button>
 
       <button

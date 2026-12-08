@@ -60,18 +60,12 @@ let phase = "aula", index = 0, audio = null, playing = false;
 function shuffle(a){ const b=[...a]; for(let i=b.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [b[i],b[j]]=[b[j],b[i]]; } return b; }
 function play(src){ if(audio) audio.pause(); audio = new Audio(src); playing=true; render(); audio.onended=()=>{playing=false;render();}; audio.play().catch(()=>{playing=false;render();}); }
 function playDialogue(){
-  if(!window.speechSynthesis) return;
-  window.speechSynthesis.cancel();
-  let i=0;
-  function next(){
-    if(i>=dialogue.length) return;
-    const u=new SpeechSynthesisUtterance(dialogue[i].de);
-    u.lang="de-DE";
-    u.rate=0.9;
-    u.onend=()=>{i++; setTimeout(next,400);};
-    window.speechSynthesis.speak(u);
-  }
-  next();
+  if(audio) audio.pause();
+  audio = new Audio("audio/dialogo.mp3");
+  playing = true;
+  render();
+  audio.onended = ()=>{ playing=false; render(); };
+  audio.play().catch(()=>{ playing=false; render(); });
 }
 function render(){
   const app = document.getElementById("app");
