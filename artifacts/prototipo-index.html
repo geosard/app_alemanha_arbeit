@@ -5,30 +5,37 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Alemão no trabalho — protótipo</title>
   <style>
-    :root { --paper:#f6f1e7; --ink:#1a1a1a; --muted:#5e584f; --card:#fffdf8; --line:#e4dccb; --flag:#dd0000; --gold:#e6b325; --ok:#1f7a45; }
+    :root { --paper:#f6f1e7; --ink:#1a1a1a; --muted:#5e584f; --card:#fffdf8; --line:#e4dccb; --gold:#e6b325; --ok:#1f7a45; }
     * { box-sizing:border-box; }
     body { margin:0; background:var(--paper); color:var(--ink); font-family:system-ui,sans-serif; }
-    .wrap { max-width:480px; margin:0 auto; padding:16px 16px 80px; }
-    .bar { height:6px; background:linear-gradient(90deg,var(--ink) 33%,var(--flag) 66%,var(--gold)); border-radius:99px; margin-bottom:16px; }
+    .wrap { max-width:480px; margin:0 auto; padding:16px 16px 40px; }
+    .bar { height:6px; background:linear-gradient(90deg,var(--ink) 33%,#dd0000 66%,var(--gold)); border-radius:99px; margin-bottom:16px; }
     h1 { font-size:28px; margin:4px 0; }
     .muted { color:var(--muted); font-size:14px; }
+    .steps { display:grid; grid-template-columns:repeat(4,1fr); gap:8px; margin:16px 0; }
+    .steps button { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; min-height:64px; padding:8px 4px; border-radius:14px; border:1px solid var(--line); background:var(--card); color:var(--muted); font-size:12px; font-weight:600; }
+    .steps button .ico { font-size:18px; line-height:1; }
+    .steps button.active { background:var(--ink); color:var(--paper); border-color:var(--ink); }
+    .steps button.done { background:rgba(230,179,37,.18); color:var(--ink); border-color:rgba(230,179,37,.5); }
     .card { background:var(--card); border:1px solid var(--line); border-radius:20px; padding:20px; margin-bottom:12px; }
     button { min-height:44px; border-radius:12px; border:1px solid var(--line); background:var(--paper); font-size:14px; font-weight:600; cursor:pointer; }
-    button.primary { background:var(--flag); color:#fff; border:none; }
+    button.primary { background:var(--ink); color:var(--paper); border:none; }
     button:disabled { opacity:.4; }
     .row { display:flex; gap:8px; margin-top:16px; }
     .row button { flex:1; }
     .term { font-family:Georgia,serif; font-size:22px; font-weight:600; margin:12px 0; }
     .badge { background:var(--gold); border-radius:99px; padding:4px 12px; font-size:13px; font-weight:600; }
-    .grid { display:grid; grid-cols:2; gap:8px; margin-top:12px; }
-    .col { display:flex; flex-direction:column; gap:8px; }
+    .board { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:12px; }
+    .col { display:flex; flex-direction:column; gap:8px; min-width:0; }
+    .col button { width:100%; text-align:center; padding:10px 8px; }
     .bubble { max-width:85%; padding:12px 16px; border-radius:18px; margin:6px 0; }
     .you { background:#f6f1e7; border:1px solid var(--line); align-self:flex-start; }
-    .them { background:rgba(221,0,0,.08); border:1px solid rgba(221,0,0,.2); align-self:flex-end; }
+    .them { background:rgba(230,179,37,.15); border:1px solid rgba(230,179,37,.4); align-self:flex-end; }
     .options { display:flex; flex-direction:column; gap:8px; margin-top:16px; }
     .options button { text-align:left; padding:12px 16px; }
     .ok { background:var(--ok); color:#fff; border-color:var(--ok); }
     .bad { background:#a32020; color:#fff; border-color:#a32020; }
+    .next { margin-top:16px; font-size:13px; color:var(--muted); }
   </style>
 </head>
 <body>
@@ -36,7 +43,8 @@
   <div class="bar"></div>
   <p class="muted" style="text-transform:uppercase;letter-spacing:.05em">Protótipo</p>
   <h1>Alemão no trabalho</h1>
-  <p class="muted">Aula, ouvir e escolher, diálogo e matching.</p>
+  <p class="muted">Aula, ouvir e escolher, diálogo e pares.</p>
+  <nav class="steps" id="steps" aria-label="Etapas"></nav>
   <div id="app"></div>
 </div>
 <script>
@@ -56,20 +64,29 @@ const dialogue = [
   { speaker:"Você", de:"Und welche Krankenkasse empfehlt ihr?", pt:"E qual plano de saúde vocês recomendam?" },
   { speaker:"Colega", de:"Die meisten nehmen die TK oder die Barmer. Beide sind gut für Arbeitnehmer.", pt:"A maioria escolhe a TK ou a Barmer. As duas são boas para empregados." }
 ];
-let phase = "aula", index = 0, audio = null, playing = false;
+const steps = [
+  { id:"aula", icon:"📖", label:"Aula" },
+  { id:"listen", icon:"🔊", label:"Ouvir" },
+  { id:"dialogue", icon:"💬", label:"Diálogo" },
+  { id:"match", icon:"🔀", label:"Pares" }
+];
+let phase = "aula", index = 0, audio = null, playing = false, left = null, right = null, selected = null;
 function shuffle(a){ const b=[...a]; for(let i=b.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [b[i],b[j]]=[b[j],b[i]]; } return b; }
-function play(src){ if(audio) audio.pause(); audio = new Audio(src); playing=true; render(); audio.onended=()=>{playing=false;render();}; audio.play().catch(()=>{playing=false;render();}); }
-function playDialogue(){
-  if(audio) audio.pause();
-  audio = new Audio("audio/dialogo.mp3");
-  playing = true;
-  render();
-  audio.onended = ()=>{ playing=false; render(); };
-  audio.play().catch(()=>{ playing=false; render(); });
+function stop(){ if(audio){ audio.pause(); audio.currentTime=0; audio=null; } playing=false; }
+function go(id){ stop(); phase=id; if(id==="match"){ left=shuffle(phrases); right=shuffle(phrases); selected=null; } render(); }
+function play(src){ stop(); audio = new Audio(src); playing=true; render(); audio.onended=()=>{playing=false;render();}; audio.play().catch(()=>{playing=false;render();}); }
+function playDialogue(){ stop(); audio = new Audio("audio/dialogo.mp3"); playing=true; render(); audio.onended=()=>{playing=false;render();}; audio.play().catch(()=>{playing=false;render();}); }
+function nextLabel(){ const i = steps.findIndex(s=>s.id===phase); return i<steps.length-1 ? steps[i+1].label : null; }
+function renderSteps(){
+  const i = steps.findIndex(s=>s.id===phase);
+  document.getElementById("steps").innerHTML = steps.map((s,n)=>`<button type="button" class="${s.id===phase?"active":n<i?"done":""}" onclick="go('${s.id}')" aria-current="${s.id===phase?"step":"false"}"><span class="ico" aria-hidden>${s.icon}</span>${s.label}</button>`).join("");
 }
 function render(){
+  renderSteps();
   const app = document.getElementById("app");
   const p = phrases[index];
+  const nxt = nextLabel();
+  const foot = nxt ? `<p class="next">Próximo exercício: ${nxt}</p>` : "";
   if(phase==="aula"){
     app.innerHTML = `<div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
@@ -85,28 +102,36 @@ function render(){
       </div>
       <p class="muted" style="margin-top:12px"><strong>${p.term}</strong> = ${p.termPt}. ${p.note}</p>
       <div class="row">
-        <button onclick="if(index>0){index--;render()}" ${index===0?"disabled":""}>Anterior</button>
+        <button onclick="stop();if(index>0){index--;render()}" ${index===0?"disabled":""}>Anterior</button>
         ${index<phrases.length-1
-          ? `<button class="primary" onclick="index++;render()">Próxima frase</button>`
-          : `<button class="primary" onclick="phase='listen';render()">Ouvir e escolher</button>`}
+          ? `<button class="primary" onclick="stop();index++;render()">Próxima frase</button>`
+          : `<button class="primary" onclick="go('listen')">Ouvir e escolher</button>`}
       </div>
+      ${foot}
     </div>`;
   } else if(phase==="listen"){
     const opts = shuffle([p.pt, ...shuffle(phrases.filter(x=>x.id!==p.id).map(x=>x.pt)).slice(0,2)]);
     app.innerHTML = `<div class="card">
       <h2 style="margin:0 0 8px">Ouça e selecione a tradução</h2>
-      <p class="muted">Toque no botão, ouça a frase e escolha o significado.</p>
+      <p class="muted">${p.situation} · ${index+1} / ${phrases.length}</p>
       <div style="text-align:center;margin:20px 0">
-        <button onclick="play('${p.audio}')" style="width:64px;height:64px;border-radius:50%;background:var(--flag);color:#fff;border:none;font-size:24px">${playing?"…":"▶"}</button>
+        <button onclick="play('${p.audio}')" style="width:64px;height:64px;border-radius:50%;background:var(--ink);color:#fff;border:none;font-size:24px">${playing?"…":"▶"}</button>
       </div>
       <div class="options" id="opts"></div>
+      <div class="row">
+        <button onclick="stop();if(index>0){index--;render()}" ${index===0?"disabled":""}>Anterior</button>
+        ${index<phrases.length-1
+          ? `<button class="primary" onclick="stop();index++;render()">Próxima</button>`
+          : `<button class="primary" onclick="go('dialogue')">Diálogo</button>`}
+      </div>
+      ${foot}
     </div>`;
     const box = document.getElementById("opts");
     opts.forEach(opt=>{
       const b = document.createElement("button");
       b.textContent = opt;
       b.onclick = ()=>{
-        if(opt===p.pt){ b.classList.add("ok"); setTimeout(()=>{phase="dialogue";render();},600); }
+        if(opt===p.pt){ b.classList.add("ok"); setTimeout(()=>{ stop(); if(index<phrases.length-1) index++; else phase="dialogue"; render(); },500); }
         else { b.classList.add("bad"); }
       };
       box.appendChild(b);
@@ -122,23 +147,32 @@ function render(){
           <div class="muted" style="margin-top:4px">${t.pt}</div>
         </div>`).join("")}
       </div>
-      <button style="margin-top:16px" onclick="playDialogue()">Ouvir o diálogo</button>
-      <button class="primary" style="margin-top:12px;width:100%" onclick="phase='match';render()">Praticar os pares</button>
+      <button style="margin-top:16px" onclick="playDialogue()">${playing?"Ouvindo…":"Ouvir o diálogo"}</button>
+      <button class="primary" style="margin-top:12px;width:100%" onclick="go('match')">Praticar os pares</button>
+      ${foot}
     </div>`;
   } else if(phase==="match"){
+    if(!left || !right){ left=shuffle(phrases); right=shuffle(phrases); }
     app.innerHTML = `<div class="card">
-      <h2 style="margin:0 0 12px">Combine os lados</h2>
-      <div class="grid" id="board"></div>
+      <h2 style="margin:0 0 8px">Combine os lados</h2>
+      <p class="muted">Alemão à esquerda, português à direita.</p>
+      <div class="board" id="board"></div>
       <div class="row">
-        <button onclick="phase='match';render()">Reiniciar</button>
-        <button onclick="phase='dialogue';render()">Voltar</button>
+        <button onclick="stop();left=shuffle(phrases);right=shuffle(phrases);selected=null;render()">Reiniciar</button>
       </div>
     </div>`;
-    // simple match will be filled by separate logic if needed; for static we show the board
-    const left = shuffle(phrases), right = shuffle(phrases);
     const board = document.getElementById("board");
-    board.innerHTML = `<div class="col"><div class="muted" style="font-size:12px;font-weight:600">ALEMÃO</div>${left.map(x=>`<button onclick="alert('Toque no correspondente à direita')">${x.term}</button>`).join("")}</div>
-      <div class="col"><div class="muted" style="font-size:12px;font-weight:600">PORTUGUÊS</div>${right.map(x=>`<button>${x.termPt}</button>`).join("")}</div>`;
+    board.innerHTML = `<div class="col"><div class="muted" style="font-size:12px;font-weight:600">ALEMÃO</div>${left.map(x=>`<button data-side="de" data-id="${x.id}">${x.term}</button>`).join("")}</div>
+      <div class="col"><div class="muted" style="font-size:12px;font-weight:600">PORTUGUÊS</div>${right.map(x=>`<button data-side="pt" data-id="${x.id}">${x.termPt}</button>`).join("")}</div>`;
+    board.querySelectorAll("button").forEach(b=>{
+      b.onclick = ()=>{
+        if(!selected){ selected={side:b.dataset.side,id:b.dataset.id,el:b}; b.style.outline="2px solid #1a1a1a"; return; }
+        if(selected.side===b.dataset.side){ selected.el.style.outline=""; selected={side:b.dataset.side,id:b.dataset.id,el:b}; b.style.outline="2px solid #1a1a1a"; return; }
+        if(selected.id===b.dataset.id){ selected.el.classList.add("ok"); b.classList.add("ok"); selected.el.disabled=true; b.disabled=true; }
+        else { b.classList.add("bad"); setTimeout(()=>b.classList.remove("bad"),400); }
+        selected.el.style.outline=""; selected=null;
+      };
+    });
   }
 }
 render();
