@@ -10,6 +10,53 @@ Eles não cobrem bem frases e situações reais de entrevista técnica, reuniõe
 
 O app se posiciona como complemento especializado: “o que você precisa falar e entender no trabalho de TI na Alemanha”.
 
+## Diferencial contra IA gratuita
+
+A IA gera frases boas e responde qualquer situação na hora. O app não compete nisso.
+
+O diferencial é o caminho pronto para um resultado específico: passar na entrevista e sobreviver aos primeiros 90 dias no emprego de TI na Alemanha.
+
+| Necessidade | IA gratuita | Este app |
+|---|---|---|
+| Saber o que perguntar | A pessoa precisa saber | O pack já escolheu |
+| Ouvir sem ver o texto | Quase sempre mostra a frase | Ouvir e escolher esconde o alemão |
+| Lembrar depois | Só se colar o histórico | Revisão guarda o que errou |
+| Confiar em Probezeit, Blue Card, Krankenkasse | Pode inventar detalhe | Conteúdo revisado para emprego de TI |
+| 5 minutos offline | Abre chat, digita, espera | Abre e treina |
+| Saber o que já cobriu | Sem currículo | Fecha por cenário |
+
+Frase de produto: a IA é um tutor que você dirige. O app é o caminho já preparado.
+
+### O que isso exige no produto
+- Mostrar a curadoria na tela: situação, “quando usar”, e que o item foi revisado para TI na Alemanha.
+- Manter “ouvir sem texto” como modo principal. É o que o chat faz mal.
+- Fechar por cenário (“você treinou: negociar salário na oferta”), não só por lição genérica.
+- Revisão do que a pessoa errou, mesmo que o SRS do MVP seja simples.
+- Não colocar “pergunte à IA” no centro. Se existir, fica como extra.
+
+### Marketing
+Não dizer “melhor que ChatGPT”. Dizer o trabalho que a IA não faz pela pessoa.
+
+- Título: Alemão que aparece no trabalho. Sem precisar saber o que perguntar.
+- Subtítulo: Frases de entrevista, reunião e burocracia de emprego na Alemanha. Você ouve, treina e revisa. Offline.
+- Contraste: “Estudando com IA, ela responde qualquer coisa. Este app já traz o estudo pronto como o que você vai precisar falar no trabalho.”
+- Prova: packs nomeados (Entrevista técnica, RH, Reuniões, Ágil, Primeiros dias) + áudio + “quando usar”.
+- Para quem já usa IA: “Use a IA para a dúvida pontual. Use o app para não esquecer e para treinar o ouvido.”
+
+Público que paga: quem tem entrevista ou oferta e não quer chegar no stand-up ou na conversa de Probezeit improvisando no chat.
+
+## Gamificação que cabe neste app
+
+Não usar vidas, ranking, moedas ou mascote. Isso parece Duolingo e desvia do trabalho.
+
+O jogo é fechar um cenário real.
+
+- Unidade de progresso: cenário (oferta, primeiros dias, stand-up), não XP.
+- Recompensa: “você consegue usar isto numa conversa real”, mais o próximo cenário.
+- Loop: errou → volta só no que errou. Acertou → cenário fecha.
+- Streak só se for “dias até a entrevista”, não culpa de coruja.
+- Sem competição. O adversário é a reunião de amanhã.
+
 ## Princípio do conteúdo
 Cada item responde: “Isso aparece de verdade numa entrevista, reunião ou situação de trabalho?”
 
@@ -34,7 +81,8 @@ Três formatos complementares. Nenhum substitui o outro. Todos priorizam utilida
    - Bolhas de conversa (colegas de time, RH, funcionário do governo, imigrante em situação burocrática).
    - Cada fala mostra alemão + tradução.
    - Termos-chave podem ser destacados.
-   - Botão “Ouvir o diálogo” que reproduz as falas em sequência.
+   - Botão “Ouvir o diálogo” que reproduz as falas em sequência, com voz diferente para cada lado.
+   - No app isso é simples: o áudio é gravado na produção do conteúdo, uma voz por falante (ex.: você e colega), e o player só toca os turnos em ordem. Não depende da voz do celular.
    - Exemplos: stand-up, pedido de code review, conversa sobre Probezeit, Blue Card ou negociação de salário.
 
 Após os modos de estudo, a prática de matching (colunas separadas: alemão à esquerda, português à direita) e a revisão espaçada continuam disponíveis.

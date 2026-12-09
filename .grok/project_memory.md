@@ -1,0 +1,3 @@
+- Posicionamento: o app não compete com IA na geração de frases. Diferencial é o caminho pronto (curadoria revisada + ouvir sem texto + revisão do que errou) para entrevista e primeiros 90 dias de TI na Alemanha. [2026-12-08]
+- Linha de marketing no topo do protótipo: a IA responde qualquer coisa; o app já sabe o que a pessoa vai precisar falar. [2026-12-08]
+- Teste de usabilidade do protótipo salvo em artifacts/teste-usabilidade.md: 5 pessoas, 6 tarefas, critério 4/5 entendem o diferencial. [2026-12-08]

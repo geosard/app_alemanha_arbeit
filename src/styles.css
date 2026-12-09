@@ -12,9 +12,10 @@
   --color-ok-bg: #e7f6ec;
   --color-bad: #a32020;
   --color-bad-bg: #fdecec;
-  --font-sans: "Outfit", system-ui, sans-serif;
+  --color-other: #fff6dc;
+  --font-sans: "Manrope", system-ui, sans-serif;
   --font-serif: "Fraunces", Georgia, serif;
-  --radius-card: 1.25rem;
+  --radius-card: 0.7rem;
 }
 
 @layer base {
@@ -23,12 +24,50 @@
   }
   body {
     margin: 0;
-    background: var(--color-paper);
     color: var(--color-ink);
     font-family: var(--font-sans);
+    background:
+      radial-gradient(900px 420px at 0% -10%, rgba(221, 0, 0, 0.08), transparent 55%),
+      radial-gradient(700px 380px at 100% 0%, rgba(230, 179, 37, 0.2), transparent 46%),
+      var(--color-paper);
   }
   button:not(:disabled),
   [role="button"]:not(:disabled) {
     cursor: pointer;
   }
+}
+
+@keyframes pop-ok {
+  0% { transform: scale(0.98); }
+  45% { transform: scale(1.03); }
+  100% { transform: scale(1); }
+}
+
+@keyframes shake-bad {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+@keyframes pulse-play {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+
+.feedback-ok {
+  animation: pop-ok 280ms ease-out;
+}
+
+.feedback-bad {
+  animation: shake-bad 320ms ease-out;
+}
+
+.playing-pulse {
+  animation: pulse-play 900ms ease-in-out infinite;
+}
+
+.feedback-note {
+  animation: pop-ok 240ms ease-out;
 }

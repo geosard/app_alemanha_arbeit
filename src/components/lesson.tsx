@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, RotateCcw, Volume2 } from "lucide-react";
 import { phrases, type Phrase } from "@/data/phrases";
 
@@ -95,22 +95,78 @@ export function Lesson() {
     setVoiceNote(null);
   }
 
+  const step =
+    phase === "aula" ? 1 : phase === "listen" ? 2 : phase === "dialogue" ? 3 : phase === "match" ? 4 : 4;
+
+  const steps: { id: Phase; label: string; icon: string }[] = [
+    { id: "aula", label: "Aula", icon: "📝" },
+    { id: "listen", label: "Ouvir", icon: "🔊" },
+    { id: "dialogue", label: "Diálogo", icon: "🗣️" },
+    { id: "match", label: "Pares", icon: "🔗" },
+  ];
+  const headlines: Record<Phase, string> = {
+    aula: "Primeiro o contexto",
+    listen: "Agora só o ouvido",
+    dialogue: "Agora a conversa",
+    match: "Agora os pares",
+    done: "Ciclo fechado",
+  };
+  const order: Phase[] = ["aula", "listen", "dialogue", "match", "done"];
+  const current = Math.max(0, order.indexOf(phase));
+
+  function stopAudio() {
+    const audio = audioRef.current;
+    if (audio) {
+      audio.pause();
+      audio.currentTime = 0;
+    }
+    setPlaying(false);
+  }
+
+  function go(next: Phase) {
+    stopAudio();
+    setPhase(next);
+  }
+
   return (
-    <div className="mx-auto min-h-screen max-w-lg px-4 pb-16">
-      <div className="mb-5 h-1.5 w-full bg-linear-to-r from-ink from-33% via-flag via-66% to-gold" />
+    <div className="mx-auto min-h-screen max-w-lg px-4 pt-6 pb-28">
       <header className="mb-6">
-        <p className="text-sm font-medium tracking-wide text-muted uppercase">Protótipo</p>
-        <h1 className="mt-1 text-3xl font-semibold text-balance text-ink">Alemão no trabalho</h1>
-        <p className="mt-2 text-pretty text-muted">
-          Aula, ouvir e escolher, diálogo e depois o matching.
+        <div className="flex items-end justify-between gap-4">
+          <div>
+            <p className="text-[11px] font-semibold tracking-[0.22em] text-gold uppercase">Estudo pronto</p>
+            <h1 className="mt-1 font-serif text-4xl leading-none font-semibold text-ink">{headlines[phase]}</h1>
+          </div>
+          <p className="text-right text-xs font-semibold tracking-wide text-muted tabular-nums">
+            {String(Math.min(step, 4)).padStart(2, "0")}
+            <span className="text-line"> / 04</span>
+          </p>
+        </div>
+        <nav className="mt-4 grid grid-cols-4 gap-1.5" aria-label="Etapas">
+          {steps.map((item, i) => (
+            <button
+              key={item.id}
+              type="button"
+              onClick={() => go(item.id)}
+              className="flex flex-col items-center gap-1"
+              aria-current={phase === item.id ? "step" : undefined}
+            >
+              <span className={`h-1 w-full ${i < step ? "bg-flag" : "bg-line"}`} />
+              <span className={`text-center text-[11px] font-semibold ${phase === item.id ? "text-ink" : "text-muted"}`}>
+                <span aria-hidden>{item.icon}</span> {item.label}
+              </span>
+            </button>
+          ))}
+        </nav>
+        <p className="mt-4 text-pretty text-sm text-muted">
+          Estudando com IA, ela responde qualquer coisa. Este app já traz o estudo pronto como o que você vai precisar falar no trabalho.
         </p>
       </header>
 
-      {phase === "aula" ? <Aula setPhase={setPhase} index={index} setIndex={setIndex} phrase={phrase} playAudio={playAudio} playing={playing} voiceNote={voiceNote} /> : null}
+      {phase === "aula" ? <Aula setPhase={setPhase} index={index} setIndex={setIndex} phrase={phrase} playAudio={playAudio} playing={playing} voiceNote={voiceNote} stopAudio={stopAudio} /> : null}
 
-      {phase === "listen" ? <Listen setPhase={setPhase} phrase={phrase} playAudio={playAudio} playing={playing} /> : null}
+      {phase === "listen" ? <Listen setPhase={setPhase} phrase={phrase} playAudio={playAudio} playing={playing} stopAudio={stopAudio} /> : null}
 
-      {phase === "dialogue" ? <Dialogue setPhase={setPhase} playAudio={playAudio} playing={playing} /> : null}
+      {phase === "dialogue" ? <Dialogue setPhase={setPhase} playAudio={playAudio} playing={playing} stopAudio={stopAudio} /> : null}
 
       {phase === "match" ? (
         <MatchBoard
@@ -118,11 +174,32 @@ export function Lesson() {
             setHits(score);
             setPhase("done");
           }}
-          onBack={() => setPhase("dialogue")}
+          onBack={() => go("dialogue")}
         />
       ) : null}
 
       {phase === "done" ? <Done misses={hits} onRestart={restart} /> : null}
+
+      <nav className="fixed inset-x-0 bottom-0 border-t border-line bg-paper/95 backdrop-blur">
+        <div className="mx-auto flex max-w-lg gap-2 px-4 py-3">
+          <button
+            type="button"
+            disabled={current === 0}
+            onClick={() => go(order[current - 1])}
+            className="min-h-12 flex-1 rounded-xl border border-line text-sm font-medium disabled:opacity-40"
+          >
+            Anterior
+          </button>
+          <button
+            type="button"
+            disabled={current >= order.length - 1}
+            onClick={() => go(order[current + 1])}
+            className="min-h-12 flex-1 rounded-xl bg-ink text-sm font-semibold text-paper disabled:opacity-40"
+          >
+            {current >= order.length - 1 ? "Fim" : "Próximo"}
+          </button>
+        </div>
+      </nav>
     </div>
   );
 }
@@ -135,6 +212,7 @@ function Aula({
   playAudio,
   playing,
   voiceNote,
+  stopAudio,
 }: {
   setPhase: (p: Phase) => void;
   index: number;
@@ -143,11 +221,14 @@ function Aula({
   playAudio: (src: string) => void;
   playing: boolean;
   voiceNote: string | null;
+  stopAudio: () => void;
 }) {
   return (
     <article className="rounded-[var(--radius-card)] border border-line bg-card p-5 shadow-sm">
       <div className="mb-4 flex items-center justify-between gap-3">
-        <span className="rounded-full bg-gold px-3 py-1 text-sm font-semibold text-ink">{phrase.situation}</span>
+        <span className="border border-gold/40 px-2 py-1 text-[11px] font-semibold tracking-[0.14em] text-gold uppercase">
+          {phrase.situation}
+        </span>
         <span className="text-sm font-medium text-muted tabular-nums">
           {index + 1} / {phrases.length}
         </span>
@@ -162,14 +243,14 @@ function Aula({
       <button
         type="button"
         onClick={() => playAudio(phrase.audio)}
-        className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-paper px-4 text-sm font-medium text-ink"
+        className="mt-4 inline-flex min-h-11 items-center gap-2 border border-line bg-paper px-4 text-sm font-medium text-ink"
       >
         <Volume2 size={18} aria-hidden />
         {playing ? "Ouvindo…" : "Ouvir a frase"}
       </button>
       {voiceNote ? <p className="mt-2 text-sm text-muted">{voiceNote}</p> : null}
 
-      <div className="mt-5 border-l-4 border-gold bg-paper px-4 py-3">
+      <div className="mt-5 border-l-2 border-gold bg-paper px-4 py-3">
         <p className="text-xs font-semibold tracking-wide text-muted uppercase">Tradução</p>
         <p className="mt-1 text-pretty text-ink">{phrase.pt}</p>
       </div>
@@ -180,32 +261,48 @@ function Aula({
         {phrase.termPt}. {phrase.note}
       </p>
 
-      <div className="mt-6 flex gap-2">
-        <button
-          type="button"
-          disabled={index === 0}
-          onClick={() => setIndex((n) => n - 1)}
-          className="min-h-12 flex-1 rounded-xl border border-line text-sm font-medium disabled:opacity-40"
-        >
-          Anterior
-        </button>
-        {index < phrases.length - 1 ? (
+      <div className="mt-6 border-t border-line pt-4">
+        <p className="mb-2 text-sm text-muted">
+          {index < phrases.length - 1
+            ? "Próximo exercício: próxima frase"
+            : "Próximo exercício: ouvir e escolher"}
+        </p>
+        <div className="flex gap-2">
           <button
             type="button"
-            onClick={() => setIndex((n) => n + 1)}
-            className="min-h-12 flex-1 rounded-xl bg-flag text-sm font-semibold text-white"
+            disabled={index === 0}
+            onClick={() => {
+              stopAudio();
+              setIndex((n) => n - 1);
+            }}
+            className="min-h-12 flex-1 rounded-xl border border-line text-sm font-medium disabled:opacity-40"
           >
-            Próxima frase
+            Anterior
           </button>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setPhase("listen")}
-            className="min-h-12 flex-1 rounded-xl bg-flag text-sm font-semibold text-white"
-          >
-            Ouvir e escolher
-          </button>
-        )}
+          {index < phrases.length - 1 ? (
+            <button
+              type="button"
+              onClick={() => {
+                stopAudio();
+                setIndex((n) => n + 1);
+              }}
+              className="min-h-12 flex-1 rounded-xl bg-ink text-sm font-semibold text-paper"
+            >
+              Próxima frase
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                stopAudio();
+                setPhase("listen");
+              }}
+              className="min-h-12 flex-1 rounded-xl bg-ink text-sm font-semibold text-paper"
+            >
+              Ouvir e escolher
+            </button>
+          )}
+        </div>
       </div>
     </article>
   );
@@ -216,16 +313,22 @@ function Listen({
   phrase,
   playAudio,
   playing,
+  stopAudio,
 }: {
   setPhase: (p: Phase) => void;
   phrase: Phrase;
   playAudio: (src: string) => void;
   playing: boolean;
+  stopAudio: () => void;
 }) {
-  const options = shuffle([
-    phrase.pt,
-    ...shuffle(phrases.filter((p) => p.id !== phrase.id).map((p) => p.pt)).slice(0, 2),
-  ]);
+  const options = useMemo(
+    () =>
+      shuffle([
+        phrase.pt,
+        ...shuffle(phrases.filter((p) => p.id !== phrase.id).map((p) => p.pt)).slice(0, 2),
+      ]),
+    [phrase.id, phrase.pt],
+  );
   const [selected, setSelected] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<"ok" | "bad" | null>(null);
 
@@ -246,25 +349,25 @@ function Listen({
       <h2 className="text-lg font-semibold text-ink">Ouça e selecione a tradução</h2>
       <p className="mt-1 text-sm text-muted">Toque no botão, ouça a frase e escolha o significado correto.</p>
 
-      <div className="mt-6 flex justify-center">
+      <div className="mt-6 flex items-center gap-4">
         <button
           type="button"
           onClick={() => playAudio(phrase.audio)}
-          className="flex h-16 w-16 items-center justify-center rounded-full bg-flag text-white"
+          className={`flex h-14 w-14 items-center justify-center bg-ink text-paper ${playing ? "playing-pulse" : ""}`}
           aria-label="Ouvir a frase"
         >
-          <Volume2 size={28} />
+          <Volume2 size={26} />
         </button>
+        <p className="text-sm text-muted">{playing ? "Ouvindo a frase…" : "Sem texto na tela. Só o áudio."}</p>
       </div>
-      {playing ? <p className="mt-2 text-center text-sm text-muted">Ouvindo…</p> : null}
 
       <div className="mt-6 flex flex-col gap-3">
         {options.map((opt) => {
           const isCorrect = opt === phrase.pt;
           const isSelected = selected === opt;
           let style = "border-line bg-paper text-ink";
-          if (feedback && isCorrect) style = "border-ok bg-ok text-white";
-          else if (feedback && isSelected && !isCorrect) style = "border-bad bg-bad text-white";
+          if (feedback && isCorrect) style = "feedback-ok border-ok bg-ok text-paper";
+          else if (feedback && isSelected && !isCorrect) style = "feedback-bad border-bad bg-bad-bg text-bad";
           else if (isSelected) style = "border-gold bg-gold/20 text-ink";
           return (
             <button
@@ -278,16 +381,27 @@ function Listen({
           );
         })}
       </div>
+      <p className="feedback-note mt-3 min-h-5 text-sm" aria-live="polite">
+        {feedback === "ok" ? "Certo. Pode seguir." : feedback === "bad" ? "Não foi essa. A correta ficou marcada." : ""}
+      </p>
 
-      {feedback ? (
-        <button
-          type="button"
-          onClick={() => setPhase("dialogue")}
-          className="mt-6 min-h-12 w-full rounded-xl bg-flag text-sm font-semibold text-white"
-        >
-          Continuar para o diálogo
-        </button>
-      ) : null}
+      <div className="mt-6 border-t border-line pt-4">
+        <p className="mb-2 text-sm text-muted">Próximo exercício: diálogo</p>
+        {feedback ? (
+          <button
+            type="button"
+            onClick={() => {
+              stopAudio();
+              setPhase("dialogue");
+            }}
+            className="min-h-12 w-full rounded-xl bg-ink text-sm font-semibold text-paper"
+          >
+            Ir para o diálogo
+          </button>
+        ) : (
+          <p className="text-sm text-ink">Responda para continuar.</p>
+        )}
+      </div>
     </article>
   );
 }
@@ -296,10 +410,12 @@ function Dialogue({
   setPhase,
   playAudio,
   playing,
+  stopAudio,
 }: {
   setPhase: (p: Phase) => void;
   playAudio: (src: string) => void;
   playing: boolean;
+  stopAudio: () => void;
 }) {
   return (
     <article className="rounded-[var(--radius-card)] border border-line bg-card p-5 shadow-sm">
@@ -312,8 +428,8 @@ function Dialogue({
           return (
             <div key={i} className={`flex ${isYou ? "justify-start" : "justify-end"}`}>
               <div
-                className={`max-w-[85%] rounded-2xl px-4 py-3 ${
-                  isYou ? "bg-paper border border-line" : "bg-flag/10 border border-flag/20"
+                className={`max-w-[85%] px-4 py-3 ${
+                  isYou ? "border-l-2 border-flag bg-paper" : "border-r-2 border-gold bg-other"
                 }`}
               >
                 <p className="text-xs font-semibold text-muted">{turn.speaker}</p>
@@ -327,20 +443,26 @@ function Dialogue({
 
       <button
         type="button"
-        onClick={() => playAudio("/audio/dialogo.mp3")}
-        className="mt-5 inline-flex min-h-11 items-center gap-2 rounded-full border border-line bg-paper px-4 text-sm font-medium text-ink"
+        onClick={() => playAudio("/audio/dialogo.mp3?v=2")}
+        className="mt-5 inline-flex min-h-11 items-center gap-2 border border-line bg-paper px-4 text-sm font-medium text-ink"
       >
         <Volume2 size={18} aria-hidden />
         {playing ? "Ouvindo…" : "Ouvir o diálogo"}
       </button>
 
-      <button
-        type="button"
-        onClick={() => setPhase("match")}
-        className="mt-4 min-h-12 w-full rounded-xl bg-flag text-sm font-semibold text-white"
-      >
-        Praticar os pares
-      </button>
+      <div className="mt-6 border-t border-line pt-4">
+        <p className="mb-2 text-sm text-muted">Próximo exercício: combine os pares</p>
+        <button
+          type="button"
+          onClick={() => {
+            stopAudio();
+            setPhase("match");
+          }}
+          className="min-h-12 w-full rounded-xl bg-ink text-sm font-semibold text-paper"
+        >
+          Combinar os pares
+        </button>
+      </div>
     </article>
   );
 }
@@ -387,8 +509,8 @@ function MatchBoard({ onDone, onBack }: { onDone: (score: number) => void; onBac
     const locked = matched.includes(id);
     const bad = wrong && active;
     let style = "border-line bg-card text-ink";
-    if (locked) style = "border-ok bg-ok text-white";
-    else if (bad) style = "border-bad bg-bad-bg text-bad";
+    if (locked) style = "feedback-ok border-ok bg-ok text-paper";
+    else if (bad) style = "feedback-bad border-bad bg-bad-bg text-bad";
     else if (active) style = "border-gold bg-gold/30 text-ink";
     return (
       <button
@@ -396,7 +518,7 @@ function MatchBoard({ onDone, onBack }: { onDone: (score: number) => void; onBac
         type="button"
         disabled={locked}
         onClick={() => pick(side, id)}
-        className={`min-h-14 rounded-xl border px-2 py-2 text-sm font-medium ${style}`}
+        className={`min-h-14 border px-2 py-2 text-left text-sm font-medium ${style}`}
       >
         {side === "left" ? item.term : item.termPt}
       </button>
@@ -406,6 +528,7 @@ function MatchBoard({ onDone, onBack }: { onDone: (score: number) => void; onBac
   return (
     <section className="rounded-[var(--radius-card)] border border-line bg-card p-5 shadow-sm">
       <h2 className="text-lg font-semibold text-ink">Combine os lados</h2>
+      <p className="mt-1 text-sm text-muted">Feche os pares para seguir.</p>
       <div className="mt-4 grid grid-cols-2 gap-3">
         <div className="flex flex-col gap-2">
           <p className="text-xs font-semibold tracking-wide text-muted uppercase">Alemão</p>
@@ -416,6 +539,9 @@ function MatchBoard({ onDone, onBack }: { onDone: (score: number) => void; onBac
           {right.map((item) => tile("right", item))}
         </div>
       </div>
+      <p className="feedback-note mt-3 min-h-5 text-sm" aria-live="polite">
+        {wrong ? "Não combina. Tente outro par." : matched.length ? `${matched.length} par${matched.length > 1 ? "es" : ""} fechado${matched.length > 1 ? "s" : ""}.` : ""}
+      </p>
       <div className="mt-4 flex gap-2">
         <button
           type="button"
@@ -436,22 +562,45 @@ function MatchBoard({ onDone, onBack }: { onDone: (score: number) => void; onBac
           Voltar
         </button>
       </div>
+      <div className="mt-6 border-t border-line pt-4">
+        <p className="text-sm text-muted">Próximo exercício: resultado</p>
+      </div>
     </section>
   );
 }
 
 function Done({ misses, onRestart }: { misses: number; onRestart: () => void }) {
   const [sent, setSent] = useState(false);
+  const ready = misses <= 1;
+  const closed = ["📝 Aula", "🔊 Ouvir", "🗣️ Diálogo", "🔗 Pares"];
 
   return (
     <div className="flex flex-col gap-4">
       <section className="rounded-[var(--radius-card)] border border-line bg-card p-5">
-        <div className="mb-2 flex items-center gap-2 text-ok">
-          <Check size={18} aria-hidden />
-          <p className="text-sm font-semibold">Pares fechados</p>
-        </div>
-        <p className="font-serif text-3xl font-semibold text-ink tabular-nums">{misses === 0 ? "Perfeito" : `${misses} erro${misses > 1 ? "s" : ""}`}</p>
-        <p className="mt-1 text-sm text-muted">Você passou pela aula, pelo ouvir e escolher, pelo diálogo e pelo matching.</p>
+        <p className="text-[11px] font-semibold tracking-[0.18em] text-gold uppercase">Cenário fechado</p>
+        <h2 className="mt-1 font-serif text-3xl font-semibold text-ink">Primeiros dias</h2>
+        <p className="mt-1 text-sm text-muted">
+          {ready
+            ? "Você consegue usar Probezeit e Krankenkasse numa conversa real."
+            : "O ciclo fechou. Vale repetir o que errou antes da conversa real."}
+        </p>
+        <ul className="mt-4 grid grid-cols-2 gap-2">
+          {closed.map((item) => (
+            <li key={item} className="flex items-center gap-2 border border-line bg-paper px-3 py-2 text-sm text-ink">
+              <Check size={14} className="text-ok" aria-hidden />
+              {item}
+            </li>
+          ))}
+        </ul>
+        <p className="mt-4 text-sm text-ink">
+          {misses === 0 ? "Nenhum erro nos pares." : `${misses} erro${misses > 1 ? "s" : ""} nos pares.`}
+        </p>
+      </section>
+
+      <section className="rounded-[var(--radius-card)] border border-gold/40 bg-card p-5">
+        <p className="text-[11px] font-semibold tracking-[0.18em] text-gold uppercase">Próximo cenário</p>
+        <p className="mt-1 text-sm font-semibold text-ink">Oferta de emprego</p>
+        <p className="mt-1 text-sm text-muted">Gehalt verhandeln. O mesmo ciclo: contexto, ouvido, conversa, pares.</p>
       </section>
 
       <section className="rounded-[var(--radius-card)] border border-line bg-card p-5">
@@ -470,7 +619,7 @@ function Done({ misses, onRestart }: { misses: number; onRestart: () => void }) 
             <input
               type="text"
               placeholder="Ex.: desenvolvedor, QA, PM, suporte…"
-              className="min-h-11 rounded-xl border border-line bg-paper px-3 text-sm"
+              className="min-h-11 border border-line bg-paper px-3 text-sm text-ink placeholder:text-muted"
             />
             <button type="submit" className="min-h-11 rounded-xl bg-ink text-sm font-medium text-paper">
               Enviar
