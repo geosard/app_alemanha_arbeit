@@ -111,8 +111,6 @@ export function Lesson() {
     match: "Agora os pares",
     done: "Ciclo fechado",
   };
-  const order: Phase[] = ["aula", "listen", "dialogue", "match", "done"];
-  const current = Math.max(0, order.indexOf(phase));
 
   function stopAudio() {
     const audio = audioRef.current;
@@ -129,7 +127,7 @@ export function Lesson() {
   }
 
   return (
-    <div className="mx-auto min-h-screen max-w-lg px-4 pt-6 pb-28">
+    <div className="mx-auto min-h-screen max-w-lg px-4 pt-6 pb-10">
       <header className="mb-6">
         <div className="flex items-end justify-between gap-4">
           <div>
@@ -141,21 +139,31 @@ export function Lesson() {
             <span className="text-line"> / 04</span>
           </p>
         </div>
-        <nav className="mt-4 grid grid-cols-4 gap-1.5" aria-label="Etapas">
-          {steps.map((item, i) => (
-            <button
-              key={item.id}
-              type="button"
-              onClick={() => go(item.id)}
-              className="flex flex-col items-center gap-1"
-              aria-current={phase === item.id ? "step" : undefined}
-            >
-              <span className={`h-1 w-full ${i < step ? "bg-flag" : "bg-line"}`} />
-              <span className={`text-center text-[11px] font-semibold ${phase === item.id ? "text-ink" : "text-muted"}`}>
-                <span aria-hidden>{item.icon}</span> {item.label}
-              </span>
-            </button>
-          ))}
+        <nav className="mt-4 grid grid-cols-4 gap-2" aria-label="Etapas">
+          {steps.map((item, i) => {
+            const active = phase === item.id;
+            const passed = i + 1 < step;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => go(item.id)}
+                className={`flex min-h-16 flex-col items-center justify-center gap-1 rounded-xl border px-1 py-2 ${
+                  active
+                    ? "border-ink bg-ink text-paper"
+                    : passed
+                      ? "border-gold bg-gold/20 text-ink"
+                      : "border-line bg-card text-muted"
+                }`}
+                aria-current={active ? "step" : undefined}
+              >
+                <span className="text-xl leading-none" aria-hidden>
+                  {item.icon}
+                </span>
+                <span className="text-center text-xs font-semibold">{item.label}</span>
+              </button>
+            );
+          })}
         </nav>
         <p className="mt-4 text-pretty text-sm text-muted">
           Estudando com IA, ela responde qualquer coisa. Este app já traz o estudo pronto como o que você vai precisar falar no trabalho.
@@ -179,27 +187,6 @@ export function Lesson() {
       ) : null}
 
       {phase === "done" ? <Done misses={hits} onRestart={restart} /> : null}
-
-      <nav className="fixed inset-x-0 bottom-0 border-t border-line bg-paper/95 backdrop-blur">
-        <div className="mx-auto flex max-w-lg gap-2 px-4 py-3">
-          <button
-            type="button"
-            disabled={current === 0}
-            onClick={() => go(order[current - 1])}
-            className="min-h-12 flex-1 rounded-xl border border-line text-sm font-medium disabled:opacity-40"
-          >
-            Anterior
-          </button>
-          <button
-            type="button"
-            disabled={current >= order.length - 1}
-            onClick={() => go(order[current + 1])}
-            className="min-h-12 flex-1 rounded-xl bg-ink text-sm font-semibold text-paper disabled:opacity-40"
-          >
-            {current >= order.length - 1 ? "Fim" : "Próximo"}
-          </button>
-        </div>
-      </nav>
     </div>
   );
 }
