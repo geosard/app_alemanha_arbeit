@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, RotateCcw, Volume2 } from "lucide-react";
-import { phrases, type Phrase } from "@/data/phrases";
+import { activePacks, type Phrase } from "@/data";
+import { resolveAssetUrl } from "@/lib/assets";
+
+const phrases = activePacks[0].phrases;
 
 type Phase = "aula" | "listen" | "dialogue" | "match" | "done";
 
@@ -72,7 +75,7 @@ export function Lesson() {
 
   function playAudio(src: string) {
     audioRef.current?.pause();
-    const audio = new Audio(src);
+    const audio = new Audio(resolveAssetUrl(src));
     audioRef.current = audio;
     setPlaying(true);
     setVoiceNote(null);
@@ -430,7 +433,7 @@ function Dialogue({
 
       <button
         type="button"
-        onClick={() => playAudio("/audio/dialogo.mp3?v=2")}
+        onClick={() => playAudio("audio/dialogo.mp3?v=2")}
         className="mt-5 inline-flex min-h-11 items-center gap-2 border border-line bg-paper px-4 text-sm font-medium text-ink"
       >
         <Volume2 size={18} aria-hidden />
