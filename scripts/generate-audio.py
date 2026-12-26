@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
 """
 Gera os arquivos .mp3 faltantes em public/audio/ a partir de src/data/packs.ts
-usando edge-tts (vozes neurais alemãs distintas) + ffmpeg/pydub para diálogos.
+usando edge-tts (vozes neurais Multilingual) ou ElevenLabs + ffmpeg/pydub para diálogos.
 
 Uso:
-  python3 scripts/generate-audio.py            # gera apenas os .mp3 faltantes
-  python3 scripts/generate-audio.py --force    # regera todos os .mp3
+  python3 scripts/generate-audio.py                              # gera apenas os .mp3 faltantes (edge)
+  python3 scripts/generate-audio.py --force                      # regera todos os .mp3
+  python3 scripts/generate-audio.py --provider elevenlabs        # usa ElevenLabs (requer ELEVENLABS_API_KEY)
 
 Requisitos:
-  pip install edge-tts
-  ffmpeg no PATH (ou: pip install pydub)
+  - Provider edge: pip install edge-tts
+  - Provider elevenlabs: variáveis ELEVENLABS_API_KEY (e opcionalmente ELEVENLABS_VOICE_MALE, ELEVENLABS_VOICE_FEMALE)
+  - Montagem de diálogos: ffmpeg no PATH (ou: pip install pydub)
 """
 
 from __future__ import annotations
@@ -17,23 +19,29 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import os
 import shutil
 import subprocess
 import sys
 import tempfile
+import urllib.error
+import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 PACKS_TS = ROOT / "src" / "data" / "packs.ts"
 PUBLIC_DIR = ROOT / "public"
 
-VOICE_PHRASE = "de-DE-ConradNeural"
+VOICE_PHRASE = "de-DE-FlorianMultilingualNeural"
 VOICE_BY_SPEAKER = {
-    "voce": "de-DE-ConradNeural",
-    "colega": "de-DE-KatjaNeural",
-    "rh": "de-DE-KatjaNeural",
+    "voce": "de-DE-FlorianMultilingualNeural",
+    "colega": "de-DE-SeraphinaMultilingualNeural",
+    "rh": "de-DE-SeraphinaMultilingualNeural",
 }
 PAUSE_MS = 450
+
+DEFAULT_ELEVENLABS_VOICE_MALE = "pNInz6obpgDQGcFmaJgB"
+DEFAULT_ELEVENLABS_VOICE_FEMALE = "EXAVITQu4vr4xnSDxMaL"
 
 
 def load_packs() -> list[dict]:
@@ -53,14 +61,21 @@ def load_packs() -> list[dict]:
     return json.loads(proc.stdout)
 
 
-def check_dependencies() -> str:
-    try:
-        import edge_tts  # noqa: F401
-    except ImportError:
-        sys.exit(
-            "ERRO: módulo 'edge-tts' não instalado.\n"
-            "Instale com: pip install edge-tts"
-        )
+def check_dependencies(provider: str) -> str:
+    if provider == "edge":
+        try:
+            import edge_tts  # noqa: F401
+        except ImportError:
+            sys.exit(
+                "ERRO: módulo 'edge-tts' não instalado.\n"
+                "Instale com: pip install edge-tts"
+            )
+    elif provider == "elevenlabs":
+        if not os.environ.get("ELEVENLABS_API_KEY", "").strip():
+            sys.exit(
+                "ERRO: ELEVENLABS_API_KEY não definida no ambiente.\n"
+                "Exporte ELEVENLABS_API_KEY=... antes de rodar com --provider elevenlabs."
+            )
 
     if shutil.which("ffmpeg"):
         return "ffmpeg"
@@ -76,10 +91,58 @@ def check_dependencies() -> str:
         )
 
 
-async def synthesize_to_file(text: str, voice: str, out_path: Path) -> None:
-    import edge_tts
+def resolve_elevenlabs_voice(speaker: str) -> str:
+    male = os.environ.get("ELEVENLABS_VOICE_MALE", "").strip() or DEFAULT_ELEVENLABS_VOICE_MALE
+    female = os.environ.get("ELEVENLABS_VOICE_FEMALE", "").strip() or DEFAULT_ELEVENLABS_VOICE_FEMALE
+    if speaker in ("colega", "rh"):
+        return female
+    return male
+
+
+def synthesize_elevenlabs(text: str, voice_id: str, out_path: Path) -> None:
+    api_key = os.environ["ELEVENLABS_API_KEY"].strip()
+    url = f"https://api.elevenlabs.io/v1/text-to-speech/{voice_id}"
+    payload = json.dumps(
+        {
+            "text": text,
+            "model_id": "eleven_multilingual_v2",
+            "voice_settings": {
+                "stability": 0.5,
+                "similarity_boost": 0.75,
+            },
+        }
+    ).encode("utf-8")
+    req = urllib.request.Request(
+        url,
+        data=payload,
+        method="POST",
+        headers={
+            "xi-api-key": api_key,
+            "Content-Type": "application/json",
+            "Accept": "audio/mpeg",
+        },
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            audio_bytes = resp.read()
+    except urllib.error.HTTPError as err:
+        detail = err.read().decode("utf-8", errors="replace")
+        raise RuntimeError(f"ElevenLabs HTTP {err.code}: {detail}") from err
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
+    out_path.write_bytes(audio_bytes)
+
+
+async def synthesize_to_file(text: str, speaker: str, out_path: Path, provider: str) -> None:
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    if provider == "elevenlabs":
+        voice_id = resolve_elevenlabs_voice(speaker)
+        await asyncio.to_thread(synthesize_elevenlabs, text, voice_id, out_path)
+        return
+
+    import edge_tts
+
+    voice = VOICE_BY_SPEAKER.get(speaker, VOICE_PHRASE)
     communicate = edge_tts.Communicate(text=text, voice=voice)
     await communicate.save(str(out_path))
 
@@ -150,16 +213,15 @@ def concat_with_pydub(segment_paths: list[Path], out_path: Path, pause_ms: int) 
 
 
 async def generate_dialogue(
-    dialogue: dict, out_path: Path, joiner: str
+    dialogue: dict, out_path: Path, joiner: str, provider: str
 ) -> None:
     with tempfile.TemporaryDirectory() as tmp:
         tmp_dir = Path(tmp)
         segments: list[Path] = []
         for i, line in enumerate(dialogue.get("lines", [])):
             speaker = line.get("speaker", "voce")
-            voice = VOICE_BY_SPEAKER.get(speaker, VOICE_PHRASE)
             seg_path = tmp_dir / f"line-{i:02d}.mp3"
-            await synthesize_to_file(line["de"], voice, seg_path)
+            await synthesize_to_file(line["de"], speaker, seg_path, provider)
             segments.append(seg_path)
 
         if not segments:
@@ -178,9 +240,15 @@ async def main() -> None:
         action="store_true",
         help="Regera mesmo os arquivos .mp3 que já existem em public/audio/",
     )
+    parser.add_argument(
+        "--provider",
+        choices=("edge", "elevenlabs"),
+        default="edge",
+        help="Provedor TTS: edge (padrão) ou elevenlabs (eleven_multilingual_v2)",
+    )
     args = parser.parse_args()
 
-    joiner = check_dependencies()
+    joiner = check_dependencies(args.provider)
     packs = load_packs()
 
     generated = 0
@@ -193,8 +261,8 @@ async def main() -> None:
             if out_path.exists() and not args.force:
                 skipped += 1
                 continue
-            print(f"[frase] {phrase['id']} -> public/{rel_audio}")
-            await synthesize_to_file(phrase["de"], VOICE_PHRASE, out_path)
+            print(f"[frase] {phrase['id']} ({args.provider}) -> public/{rel_audio}")
+            await synthesize_to_file(phrase["de"], "voce", out_path, args.provider)
             generated += 1
 
         for dialogue in pack.get("dialogues", []):
@@ -203,8 +271,8 @@ async def main() -> None:
             if out_path.exists() and not args.force:
                 skipped += 1
                 continue
-            print(f"[diálogo] {dialogue['id']} -> public/{rel_audio}")
-            await generate_dialogue(dialogue, out_path, joiner)
+            print(f"[diálogo] {dialogue['id']} ({args.provider}) -> public/{rel_audio}")
+            await generate_dialogue(dialogue, out_path, joiner, args.provider)
             generated += 1
 
     print(f"\nConcluído. Gerados: {generated} | Ignorados (já existiam): {skipped}")

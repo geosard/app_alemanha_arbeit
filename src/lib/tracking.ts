@@ -41,6 +41,31 @@ export type TrackingEvent =
       timestamp: string;
     }
   | {
+      event: "dialogo_played";
+      packId: string;
+      dialogueId: string;
+      timestamp: string;
+    }
+  | {
+      event: "dialogo_completed";
+      packId: string;
+      dialogueId: string;
+      timestamp: string;
+    }
+  | {
+      event: "pares_completed";
+      packId: string;
+      misses: number;
+      timestamp: string;
+    }
+  | {
+      event: "revisao_completed";
+      packId: string;
+      reviewedCount: number;
+      misses: number;
+      timestamp: string;
+    }
+  | {
       event: "pack_completed";
       packId: string;
       misses: number;
@@ -55,7 +80,22 @@ export type TrackingEvent =
     };
 
 const LOCAL_EVENTS_KEY = "alemao-no-trabalho:events:v1";
+const SESSION_ID_KEY = "alemao-no-trabalho:session-id:v1";
 const MAX_LOCAL_EVENTS = 100;
+
+export function getSessionId(): string {
+  if (typeof window === "undefined") return "s_ssr";
+  try {
+    const existing = window.sessionStorage.getItem(SESSION_ID_KEY);
+    if (existing) return existing;
+    const rand = Math.random().toString(36).slice(2, 10).padEnd(8, "0").slice(0, 8);
+    const created = `s_${rand}`;
+    window.sessionStorage.setItem(SESSION_ID_KEY, created);
+    return created;
+  } catch {
+    return "s_anon";
+  }
+}
 
 function persistEventLocally(payload: TrackingEvent): void {
   if (typeof window === "undefined") return;
@@ -87,15 +127,21 @@ function buildAppsScriptBody(payload: TrackingEvent): string {
         ? payload.action
         : "";
   const email = "email" in payload ? (payload.email ?? "") : "";
-  const comentario =
-    "comentario" in payload
-      ? (payload.comentario ?? "")
-      : "misses" in payload
-        ? `misses:${payload.misses}`
-        : "";
+
+  let comentario = "";
+  if ("comentario" in payload && payload.comentario) {
+    comentario = payload.comentario;
+  } else if ("dialogueId" in payload) {
+    comentario = `dialogueId:${payload.dialogueId}`;
+  } else if ("reviewedCount" in payload) {
+    comentario = `reviewedCount:${payload.reviewedCount},misses:${payload.misses}`;
+  } else if ("misses" in payload) {
+    comentario = `misses:${payload.misses}`;
+  }
 
   return JSON.stringify({
     timestamp: payload.timestamp || new Date().toISOString(),
+    sessionId: getSessionId(),
     event: payload.event,
     packId: payload.packId,
     situacao,

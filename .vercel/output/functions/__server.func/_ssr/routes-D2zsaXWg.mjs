@@ -1,7 +1,7 @@
 import { i as __toESM } from "../_runtime.mjs";
 import { K as require_react, b as require_jsx_runtime } from "../_libs/@tanstack/react-router+[...].mjs";
 import { a as Lock, c as ArrowRight, i as RotateCcw, l as ArrowLeft, n as Volume2, o as Check, s as BookOpen, t as X } from "../_libs/lucide-react.mjs";
-//#region node_modules/.nitro/vite/services/ssr/assets/routes-DCHmVQDj.js
+//#region node_modules/.nitro/vite/services/ssr/assets/routes-D2zsaXWg.js
 var import_react = /* @__PURE__ */ __toESM(require_react());
 var import_jsx_runtime = require_jsx_runtime();
 var packs = [
@@ -522,6 +522,19 @@ function getPackById(id) {
 */
 var FEEDBACK_ENDPOINT = "https://script.google.com/macros/s/AKfycbwgeoY3uxjtmpCS854DORVoautdwmBXTPINivzsj2zpmpw7u3r-QNkUzfYUoyXEtGIZLA/exec";
 var LOCAL_EVENTS_KEY = "alemao-no-trabalho:events:v1";
+var SESSION_ID_KEY = "alemao-no-trabalho:session-id:v1";
+function getSessionId() {
+	if (typeof window === "undefined") return "s_ssr";
+	try {
+		const existing = window.sessionStorage.getItem(SESSION_ID_KEY);
+		if (existing) return existing;
+		const created = `s_${Math.random().toString(36).slice(2, 10).padEnd(8, "0").slice(0, 8)}`;
+		window.sessionStorage.setItem(SESSION_ID_KEY, created);
+		return created;
+	} catch {
+		return "s_anon";
+	}
+}
 function persistEventLocally(payload) {
 	if (typeof window === "undefined") return;
 	try {
@@ -533,9 +546,14 @@ function persistEventLocally(payload) {
 function buildAppsScriptBody(payload) {
 	const situacao = "situacao" in payload ? payload.situacao : "action" in payload ? payload.action : "";
 	const email = "email" in payload ? payload.email ?? "" : "";
-	const comentario = "comentario" in payload ? payload.comentario ?? "" : "misses" in payload ? `misses:${payload.misses}` : "";
+	let comentario = "";
+	if ("comentario" in payload && payload.comentario) comentario = payload.comentario;
+	else if ("dialogueId" in payload) comentario = `dialogueId:${payload.dialogueId}`;
+	else if ("reviewedCount" in payload) comentario = `reviewedCount:${payload.reviewedCount},misses:${payload.misses}`;
+	else if ("misses" in payload) comentario = `misses:${payload.misses}`;
 	return JSON.stringify({
 		timestamp: payload.timestamp || (/* @__PURE__ */ new Date()).toISOString(),
+		sessionId: getSessionId(),
 		event: payload.event,
 		packId: payload.packId,
 		situacao,
@@ -1209,6 +1227,41 @@ function Lesson({ initialPackId, initialPhase = "aula", onBackHome } = {}) {
 	const [playing, setPlaying] = (0, import_react.useState)(false);
 	const [voiceNote, setVoiceNote] = (0, import_react.useState)(null);
 	const audioRef = (0, import_react.useRef)(null);
+	const dialoguePlayedRef = (0, import_react.useRef)(/* @__PURE__ */ new Set());
+	const dialogueCompletedRef = (0, import_react.useRef)(/* @__PURE__ */ new Set());
+	const paresCompletedRef = (0, import_react.useRef)(/* @__PURE__ */ new Set());
+	function trackDialoguePlayed(packId, dialogueId) {
+		const key = `${packId}:${dialogueId}`;
+		if (dialoguePlayedRef.current.has(key)) return;
+		dialoguePlayedRef.current.add(key);
+		trackEvent({
+			event: "dialogo_played",
+			packId,
+			dialogueId,
+			timestamp: (/* @__PURE__ */ new Date()).toISOString()
+		});
+	}
+	function trackDialogueCompleted(packId, dialogueId) {
+		const key = `${packId}:${dialogueId}`;
+		if (dialogueCompletedRef.current.has(key)) return;
+		dialogueCompletedRef.current.add(key);
+		trackEvent({
+			event: "dialogo_completed",
+			packId,
+			dialogueId,
+			timestamp: (/* @__PURE__ */ new Date()).toISOString()
+		});
+	}
+	function trackParesCompleted(packId, misses) {
+		if (paresCompletedRef.current.has(packId)) return;
+		paresCompletedRef.current.add(packId);
+		trackEvent({
+			event: "pares_completed",
+			packId,
+			misses,
+			timestamp: (/* @__PURE__ */ new Date()).toISOString()
+		});
+	}
 	(0, import_react.useEffect)(() => {
 		const loaded = loadStudyStore(defaultPackId);
 		const resolvedPackId = initialPackId ?? loaded.activePackId;
@@ -1253,14 +1306,17 @@ function Lesson({ initialPackId, initialPhase = "aula", onBackHome } = {}) {
 	const currentPhrase = phrases[aulaIndex] ?? phrases[0];
 	const dueItems = (0, import_react.useMemo)(() => getDueSm2Items(store.sm2), [store.sm2]);
 	const dueCount = dueItems.length;
-	function playAudio(src) {
+	function playAudio(src, onEndedExtra) {
 		stopAudio();
 		const audio = new Audio(resolveAssetUrl(src));
 		audio.playbackRate = store.audioSpeed;
 		audioRef.current = audio;
 		setPlaying(true);
 		setVoiceNote(null);
-		audio.onended = () => setPlaying(false);
+		audio.onended = () => {
+			setPlaying(false);
+			onEndedExtra?.();
+		};
 		audio.onerror = () => {
 			setPlaying(false);
 			setVoiceNote("Áudio ainda não disponível neste protótipo.");
@@ -1548,6 +1604,8 @@ function Lesson({ initialPackId, initialPhase = "aula", onBackHome } = {}) {
 					speed: store.audioSpeed,
 					onChangeSpeed: changeSpeed,
 					onStopAudio: stopAudio,
+					onPlayDialogue: (dialogueId) => trackDialoguePlayed(currentPack.id, dialogueId),
+					onDialogueEnded: (dialogueId) => trackDialogueCompleted(currentPack.id, dialogueId),
 					onNextPhase: () => {
 						markPhaseCompleted(currentPack.id, "dialogue");
 						go("match");
@@ -1560,6 +1618,7 @@ function Lesson({ initialPackId, initialPhase = "aula", onBackHome } = {}) {
 						stopAudio();
 						setMatchMisses(misses);
 						markPhaseCompleted(currentPack.id, "match");
+						trackParesCompleted(currentPack.id, misses);
 						trackEvent({
 							event: "pack_completed",
 							packId: currentPack.id,
@@ -1823,8 +1882,9 @@ var SPEAKER_LABEL = {
 	colega: "Colega",
 	rh: "RH"
 };
-function DialoguePhase({ pack, playAudio, playing, voiceNote, speed, onChangeSpeed, onStopAudio, onNextPhase }) {
+function DialoguePhase({ pack, playAudio, playing, voiceNote, speed, onChangeSpeed, onStopAudio, onPlayDialogue, onDialogueEnded, onNextPhase }) {
 	const [dlgIndex, setDlgIndex] = (0, import_react.useState)(0);
+	const [hasPlayed, setHasPlayed] = (0, import_react.useState)(false);
 	const dialogues = pack.dialogues;
 	const dialogue = dialogues[dlgIndex] ?? dialogues[0];
 	if (!dialogue) return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("article", {
@@ -1862,6 +1922,7 @@ function DialoguePhase({ pack, playAudio, playing, voiceNote, speed, onChangeSpe
 					onClick: () => {
 						onStopAudio();
 						setDlgIndex(i);
+						setHasPlayed(false);
 					},
 					className: `rounded-lg border px-3 py-1.5 text-xs font-semibold ${i === dlgIndex ? "border-ink bg-ink text-paper" : "border-line bg-paper text-muted"}`,
 					children: ["Diálogo ", i + 1]
@@ -1905,7 +1966,11 @@ function DialoguePhase({ pack, playAudio, playing, voiceNote, speed, onChangeSpe
 				className: "mt-5 flex flex-wrap items-center gap-2",
 				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 					type: "button",
-					onClick: () => playAudio(dialogue.audio),
+					onClick: () => {
+						setHasPlayed(true);
+						onPlayDialogue(dialogue.id);
+						playAudio(dialogue.audio, () => onDialogueEnded(dialogue.id));
+					},
 					className: "inline-flex min-h-11 items-center gap-2 rounded-lg border border-line bg-paper px-4 text-sm font-medium text-ink",
 					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Volume2, {
 						size: 18,
@@ -1927,7 +1992,10 @@ function DialoguePhase({ pack, playAudio, playing, voiceNote, speed, onChangeSpe
 					children: "Próximo exercício: combine os pares"
 				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 					type: "button",
-					onClick: onNextPhase,
+					onClick: () => {
+						if (hasPlayed) onDialogueEnded(dialogue.id);
+						onNextPhase();
+					},
 					className: "min-h-12 w-full rounded-xl bg-ink text-sm font-semibold text-paper",
 					children: "Combinar os pares"
 				})]
@@ -2110,6 +2178,8 @@ function ReviewPhase({ dueItems, playAudio, playing, voiceNote, speed, onChangeS
 	}, [activeItem]);
 	const [selected, setSelected] = (0, import_react.useState)(null);
 	const [feedback, setFeedback] = (0, import_react.useState)(null);
+	const [reviewedCount, setReviewedCount] = (0, import_react.useState)(0);
+	const [reviewMisses, setReviewMisses] = (0, import_react.useState)(0);
 	if (!activeItem || !resolved) return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("article", {
 		className: "rounded-[var(--radius-card)] border border-line bg-card p-5 shadow-sm",
 		children: [
@@ -2154,6 +2224,17 @@ function ReviewPhase({ dueItems, playAudio, playing, voiceNote, speed, onChangeS
 	function advance() {
 		onStopAudio();
 		const wasCorrect = feedback === "ok";
+		const nextReviewedCount = reviewedCount + 1;
+		const nextReviewMisses = reviewMisses + (wasCorrect ? 0 : 1);
+		setReviewedCount(nextReviewedCount);
+		setReviewMisses(nextReviewMisses);
+		if (wasCorrect && dueItems.length === 1) trackEvent({
+			event: "revisao_completed",
+			packId: pack.id,
+			reviewedCount: nextReviewedCount,
+			misses: nextReviewMisses,
+			timestamp: (/* @__PURE__ */ new Date()).toISOString()
+		});
 		setSelected(null);
 		setFeedback(null);
 		onAnswer(phrase.id, pack.id, wasCorrect);

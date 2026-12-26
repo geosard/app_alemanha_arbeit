@@ -16,7 +16,7 @@ export const Route = createRootRoute({
         content:
           "Frases reais de entrevista, reunião e emprego na Alemanha. Estude a frase, ouça e confirme o sentido.",
       },
-      { name: "theme-color", content: "#f6f1e7" },
+      { name: "theme-color", content: "#f8f9fa" },
     ],
     links: [
       { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
@@ -25,7 +25,7 @@ export const Route = createRootRoute({
       { rel: "apple-touch-icon", href: "/__grok/icon-180.png" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,560;9..144,650&family=Manrope:wght@400;500;600;700&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap",
       },
     ],
   }),

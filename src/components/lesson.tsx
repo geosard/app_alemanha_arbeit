@@ -112,6 +112,44 @@ export function Lesson({
   const [playing, setPlaying] = useState(false);
   const [voiceNote, setVoiceNote] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const dialoguePlayedRef = useRef<Set<string>>(new Set());
+  const dialogueCompletedRef = useRef<Set<string>>(new Set());
+  const paresCompletedRef = useRef<Set<string>>(new Set());
+
+  function trackDialoguePlayed(packId: string, dialogueId: string) {
+    const key = `${packId}:${dialogueId}`;
+    if (dialoguePlayedRef.current.has(key)) return;
+    dialoguePlayedRef.current.add(key);
+    void trackEvent({
+      event: "dialogo_played",
+      packId,
+      dialogueId,
+      timestamp: new Date().toISOString(),
+    });
+  }
+
+  function trackDialogueCompleted(packId: string, dialogueId: string) {
+    const key = `${packId}:${dialogueId}`;
+    if (dialogueCompletedRef.current.has(key)) return;
+    dialogueCompletedRef.current.add(key);
+    void trackEvent({
+      event: "dialogo_completed",
+      packId,
+      dialogueId,
+      timestamp: new Date().toISOString(),
+    });
+  }
+
+  function trackParesCompleted(packId: string, misses: number) {
+    if (paresCompletedRef.current.has(packId)) return;
+    paresCompletedRef.current.add(packId);
+    void trackEvent({
+      event: "pares_completed",
+      packId,
+      misses,
+      timestamp: new Date().toISOString(),
+    });
+  }
 
   useEffect(() => {
     const loaded = loadStudyStore(defaultPackId);
@@ -158,14 +196,17 @@ export function Lesson({
   const dueItems = useMemo(() => getDueSm2Items(store.sm2), [store.sm2]);
   const dueCount = dueItems.length;
 
-  function playAudio(src: string) {
+  function playAudio(src: string, onEndedExtra?: () => void) {
     stopAudio();
     const audio = new Audio(resolveAssetUrl(src));
     audio.playbackRate = store.audioSpeed;
     audioRef.current = audio;
     setPlaying(true);
     setVoiceNote(null);
-    audio.onended = () => setPlaying(false);
+    audio.onended = () => {
+      setPlaying(false);
+      onEndedExtra?.();
+    };
     audio.onerror = () => {
       setPlaying(false);
       setVoiceNote("Áudio ainda não disponível neste protótipo.");
@@ -456,6 +497,8 @@ export function Lesson({
             speed={store.audioSpeed}
             onChangeSpeed={changeSpeed}
             onStopAudio={stopAudio}
+            onPlayDialogue={(dialogueId) => trackDialoguePlayed(currentPack.id, dialogueId)}
+            onDialogueEnded={(dialogueId) => trackDialogueCompleted(currentPack.id, dialogueId)}
             onNextPhase={() => {
               markPhaseCompleted(currentPack.id, "dialogue");
               go("match");
@@ -472,6 +515,7 @@ export function Lesson({
               stopAudio();
               setMatchMisses(misses);
               markPhaseCompleted(currentPack.id, "match");
+              trackParesCompleted(currentPack.id, misses);
               void trackEvent({
                 event: "pack_completed",
                 packId: currentPack.id,
@@ -781,18 +825,23 @@ function DialoguePhase({
   speed,
   onChangeSpeed,
   onStopAudio,
+  onPlayDialogue,
+  onDialogueEnded,
   onNextPhase,
 }: {
   pack: Pack;
-  playAudio: (src: string) => void;
+  playAudio: (src: string, onEndedExtra?: () => void) => void;
   playing: boolean;
   voiceNote: string | null;
   speed: AudioSpeed;
   onChangeSpeed: (s: AudioSpeed) => void;
   onStopAudio: () => void;
+  onPlayDialogue: (dialogueId: string) => void;
+  onDialogueEnded: (dialogueId: string) => void;
   onNextPhase: () => void;
 }) {
   const [dlgIndex, setDlgIndex] = useState(0);
+  const [hasPlayed, setHasPlayed] = useState(false);
   const dialogues = pack.dialogues;
   const dialogue: Dialogue | undefined = dialogues[dlgIndex] ?? dialogues[0];
 
@@ -826,6 +875,7 @@ function DialoguePhase({
               onClick={() => {
                 onStopAudio();
                 setDlgIndex(i);
+                setHasPlayed(false);
               }}
               className={`rounded-lg border px-3 py-1.5 text-xs font-semibold ${
                 i === dlgIndex ? "border-ink bg-ink text-paper" : "border-line bg-paper text-muted"
@@ -862,7 +912,11 @@ function DialoguePhase({
       <div className="mt-5 flex flex-wrap items-center gap-2">
         <button
           type="button"
-          onClick={() => playAudio(dialogue.audio)}
+          onClick={() => {
+            setHasPlayed(true);
+            onPlayDialogue(dialogue.id);
+            playAudio(dialogue.audio, () => onDialogueEnded(dialogue.id));
+          }}
           className="inline-flex min-h-11 items-center gap-2 rounded-lg border border-line bg-paper px-4 text-sm font-medium text-ink"
         >
           <Volume2 size={18} aria-hidden />
@@ -876,7 +930,12 @@ function DialoguePhase({
         <p className="mb-2 text-sm text-muted">Próximo exercício: combine os pares</p>
         <button
           type="button"
-          onClick={onNextPhase}
+          onClick={() => {
+            if (hasPlayed) {
+              onDialogueEnded(dialogue.id);
+            }
+            onNextPhase();
+          }}
           className="min-h-12 w-full rounded-xl bg-ink text-sm font-semibold text-paper"
         >
           Combinar os pares
@@ -1100,6 +1159,8 @@ function ReviewPhase({
 
   const [selected, setSelected] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<"ok" | "bad" | null>(null);
+  const [reviewedCount, setReviewedCount] = useState(0);
+  const [reviewMisses, setReviewMisses] = useState(0);
 
   if (!activeItem || !resolved) {
     return (
@@ -1140,6 +1201,19 @@ function ReviewPhase({
   function advance() {
     onStopAudio();
     const wasCorrect = feedback === "ok";
+    const nextReviewedCount = reviewedCount + 1;
+    const nextReviewMisses = reviewMisses + (wasCorrect ? 0 : 1);
+    setReviewedCount(nextReviewedCount);
+    setReviewMisses(nextReviewMisses);
+    if (wasCorrect && dueItems.length === 1) {
+      void trackEvent({
+        event: "revisao_completed",
+        packId: pack.id,
+        reviewedCount: nextReviewedCount,
+        misses: nextReviewMisses,
+        timestamp: new Date().toISOString(),
+      });
+    }
     setSelected(null);
     setFeedback(null);
     onAnswer(phrase.id, pack.id, wasCorrect);
