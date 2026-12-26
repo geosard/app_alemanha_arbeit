@@ -47,8 +47,7 @@ DEFAULT_ELEVENLABS_VOICE_FEMALE = "EXAVITQu4vr4xnSDxMaL"
 def load_packs() -> list[dict]:
     """Carrega src/data/packs.ts via Node (--experimental-strip-types) para usar a fonte única."""
     cmd = [
-        "node",
-        "--experimental-strip-types",
+        "npx", "tsx",
         "-e",
         (
             f"import {{ activePacks }} from {json.dumps(str(PACKS_TS))};"
